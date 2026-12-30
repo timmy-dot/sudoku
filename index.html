@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="sv" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Sudoku</title>
+<meta name="description" content="Sudoku som fungerar utan internet.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f5f8">
+<meta name="color-scheme" content="light dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sudoku">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikoner/192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="ikoner/180.png">
+<link rel="stylesheet" href="style.css">
+<script>
+  // Före första ritningen, så att mörkt läge aldrig blinkar vitt.
+  (function () {
+    var t = 'auto';
+    try { t = JSON.parse(localStorage.getItem('sudoku-v1')).set.theme || 'auto'; } catch (e) {}
+    var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  })();
+</script>
+</head>
+<body>
+
+<svg width="0" height="0" class="defs" aria-hidden="true">
+  <defs>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.500z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.500 5.500 0 010 11h-3"/></symbol>
+    <symbol id="i-erase" viewBox="0 0 24 24"><path d="M9 6h11v12H9l-6-6z"/><path d="M12.500 9.500l4.500 5M17 9.500l-4.500 5"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z"/><path d="M13.500 7l3.500 3.500"/></symbol>
+    <symbol id="i-tip" viewBox="0 0 24 24"><path d="M9 17c0-2-3-3.500-3-7a6 6 0 0112 0c0 3.500-3 5-3 7z"/><path d="M10 20.500h4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+    <symbol id="i-plane" viewBox="0 0 24 24"><path d="M10.500 13.500L3 11.500l1.500-1.500 7 .5L16 6c1-1 3-1.500 3.500-1s0 2.500-1 3.500L14 13l.5 7-1.500 1.500-2.500-8z" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<main id="home" class="screen">
+  <header class="home-head">
+    <h1>Sudoku</h1>
+    <button class="icon-btn" data-open="settings" aria-label="Inställningar"><svg><use href="#i-gear"/></svg></button>
+  </header>
+  <div class="home-body">
+    <button id="resume" class="card resume" hidden>
+      <span id="mini" class="mini" aria-hidden="true"></span>
+      <span class="resume-text">
+        <span class="resume-title">Fortsätt</span>
+        <span id="resume-sub" class="sub"></span>
+        <span class="bar"><span id="resume-bar"></span></span>
+      </span>
+    </button>
+    <section>
+      <h2 id="levels-title">Välj nivå</h2>
+      <div id="levels" class="card list" aria-labelledby="levels-title"></div>
+    </section>
+    <section id="offline" class="offline" aria-live="polite"></section>
+  </div>
+</main>
+
+<main id="game" class="screen" hidden>
+  <header class="game-head">
+    <button class="icon-btn" id="back" aria-label="Till menyn"><svg><use href="#i-back"/></svg></button>
+    <div class="game-title"><span id="g-level"></span><span id="g-time" class="time"></span></div>
+    <div class="head-right">
+      <button class="icon-btn" id="pause" aria-label="Pausa"><svg><use href="#i-pause"/></svg></button>
+      <button class="icon-btn" data-open="menu" aria-label="Meny"><svg><use href="#i-more"/></svg></button>
+    </div>
+  </header>
+  <div class="play">
+    <div class="board-wrap">
+      <div id="board" class="board" role="grid" aria-label="Sudokubräde" tabindex="0"></div>
+      <button id="paused" class="paused" hidden><svg><use href="#i-play"/></svg><span>Fortsätt</span></button>
+    </div>
+    <div class="controls">
+      <div class="tools">
+        <button class="tool" id="undo"><svg><use href="#i-undo"/></svg><span>Ångra</span></button>
+        <button class="tool" id="erase"><svg><use href="#i-erase"/></svg><span>Sudda</span></button>
+        <button class="tool" id="note" aria-pressed="false"><svg><use href="#i-note"/></svg><span>Anteckna</span></button>
+        <button class="tool" id="tip"><svg><use href="#i-tip"/></svg><span>Tips</span></button>
+      </div>
+      <div id="pad" class="pad" role="group" aria-label="Siffror"></div>
+      <div id="hint" class="hint" role="region" aria-label="Tips" hidden>
+        <div class="hint-text" aria-live="polite">
+          <div class="hint-head"><strong id="h-title"></strong><span id="h-count" class="sub"></span></div>
+          <p id="h-text"></p>
+        </div>
+        <div class="row-btns">
+          <button class="btn quiet" id="h-close">Stäng</button>
+          <button class="btn" id="h-next"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<dialog id="menu" class="sheet" aria-label="Meny">
+  <div class="list flat">
+    <button class="row" id="m-notes">Fyll i alla anteckningar</button>
+    <button class="row" id="m-restart" data-label="Börja om" data-sure="Tryck igen för att rensa allt">Börja om</button>
+    <button class="row" id="m-new" data-label="Byt till ett nytt sudoku" data-sure="Tryck igen för att byta">Byt till ett nytt sudoku</button>
+    <button class="row" id="m-settings">Inställningar</button>
+  </div>
+  <button class="btn quiet wide" data-close>Stäng</button>
+</dialog>
+
+<dialog id="settings" class="sheet" aria-label="Inställningar">
+  <h2>Inställningar</h2>
+  <div class="setting">
+    <span id="s-theme-l">Utseende</span>
+    <div class="seg" role="radiogroup" aria-labelledby="s-theme-l">
+      <label><input type="radio" name="theme" value="auto"><span>Auto</span></label>
+      <label><input type="radio" name="theme" value="light"><span>Ljust</span></label>
+      <label><input type="radio" name="theme" value="dark"><span>Mörkt</span></label>
+    </div>
+  </div>
+  <label class="setting"><span>Visa fel direkt<small>Fel siffra blir röd när du skriver den</small></span><input type="checkbox" class="switch" id="s-errors"></label>
+  <label class="setting"><span>Visa klockan</span><input type="checkbox" class="switch" id="s-time"></label>
+  <button class="btn quiet wide" data-close>Klar</button>
+</dialog>
+
+<dialog id="win" class="sheet win" aria-labelledby="w-title">
+  <h2 id="w-title">Löst!</h2>
+  <p id="w-text"></p>
+  <button class="btn wide" id="w-again"></button>
+  <button class="btn quiet wide" id="w-home">Till menyn</button>
+</dialog>
+
+<div id="toast" class="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

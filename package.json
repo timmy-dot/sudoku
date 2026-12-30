@@ -1,0 +1,11 @@
+{
+  "name": "sudoku",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bygg": "node verktyg/bygg.mjs",
+    "test": "node verktyg/test.mjs",
+    "e2e": "node verktyg/e2e.mjs",
+    "start": "python3 -m http.server 8790 --bind 127.0.0.1"
+  }
+}
